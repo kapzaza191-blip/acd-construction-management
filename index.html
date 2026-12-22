@@ -1,147 +1,78 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ACD Construction Management</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
-header{background:#172554;color:white;padding:20px}
-header h2{margin:0}
-main{max-width:950px;margin:auto;padding:18px}
-.card{background:white;padding:18px;border-radius:14px;margin:14px 0;box-shadow:0 2px 10px #0000000c}
-input,button{width:100%;padding:13px;margin:7px 0;border-radius:8px;border:1px solid #cbd5e1;font-size:16px}
-button{background:#1d4ed8;color:white;border:0;font-weight:bold}
-button.secondary{background:#475569}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.stat{background:#e0e7ff;padding:16px;border-radius:12px}
-.stat strong{display:block;font-size:25px;margin-top:8px}
-.muted{color:#64748b;font-size:13px}
-.site{border-bottom:1px solid #e2e8f0;padding:12px 0}
-.hidden{display:none}
-</style>
-</head>
+:root{--navy:#14264d;--blue:#2563eb;--bg:#f3f6fb;--line:#e2e8f0;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#172033;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(120deg,#14264d,#1e40af);color:#fff;padding:22px 18px}header h1{font-size:21px;margin:0}header p{margin:5px 0 0;color:#cbd5e1;font-size:13px}
+main{max-width:1050px;margin:auto;padding:16px}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 5px 18px #0f172a08}
+h2{font-size:19px;margin:0 0 14px}h3{font-size:16px;margin:0 0 8px}label{display:block;font-size:13px;font-weight:650;margin:10px 0 4px}
+input,textarea,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font-size:15px;background:white;color:#172033}textarea{min-height:85px;resize:vertical}
+button,.btn{border:0;border-radius:9px;padding:12px 15px;background:var(--blue);color:white;font-size:14px;font-weight:700;cursor:pointer;margin:6px 4px 2px 0}
+button.secondary{background:#475569}button.danger{background:#dc2626}button.light{background:#e8efff;color:#1e40af}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{background:#eff4ff;padding:14px;border-radius:12px;font-size:13px}.stat b{display:block;font-size:25px;margin-top:5px;color:#1d4ed8}
+.tabs{display:flex;gap:7px;overflow:auto;padding:4px 0 12px}.tabs button{white-space:nowrap;background:#e2e8f0;color:#334155}.tabs button.active{background:#1d4ed8;color:white}
+.item{border:1px solid var(--line);border-radius:12px;padding:13px;margin:9px 0}.item p{margin:5px 0;color:var(--muted);font-size:13px}.muted{color:var(--muted);font-size:13px}.msg{margin-top:8px;color:#1d4ed8;font-size:13px;white-space:pre-wrap}.hidden{display:none!important}.tag{display:inline-block;background:#e0e7ff;color:#1e40af;padding:4px 8px;border-radius:99px;font-size:12px}.photo{width:100%;max-width:180px;aspect-ratio:4/3;object-fit:cover;border-radius:9px;margin:5px}.share{word-break:break-all;background:#f1f5f9;padding:9px;border-radius:8px;font-size:12px}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}main{padding:10px}.card{padding:14px}header{padding:18px}}
+</style></head>
 <body>
-<header>
-<h2>ACD CONSTRUCTION</h2>
-<div>Construction Management System</div>
-</header>
+<header><h1>ACD CONSTRUCTION</h1><p>Construction Management System · ระบบบริหารงานก่อสร้าง</p></header>
 <main>
-<section id="login" class="card">
-<h2>เข้าสู่ระบบเจ้าของ</h2>
-<input id="email" type="email" placeholder="อีเมลเจ้าของ">
-<input id="password" type="password" placeholder="รหัสผ่าน">
-<button onclick="login()">เข้าสู่ระบบ</button>
-<div id="loginMsg" class="muted"></div>
+<section id="loginPanel" class="card hidden"><h2>เข้าสู่ระบบเจ้าของ</h2>
+<label>อีเมล</label><input id="email" type="email" autocomplete="username" placeholder="อีเมลเจ้าของ">
+<label>รหัสผ่าน</label><input id="password" type="password" autocomplete="current-password" placeholder="รหัสผ่าน">
+<button onclick="login()">เข้าสู่ระบบ</button><button class="light" onclick="sendReset()">ลืมรหัสผ่าน</button><div id="loginMsg" class="msg"></div>
 </section>
-
+<section id="resetPanel" class="card hidden"><h2>ตั้งรหัสผ่านใหม่</h2><label>รหัสผ่านใหม่</label><input id="newPassword" type="password" minlength="8" placeholder="อย่างน้อย 8 ตัวอักษร"><label>ยืนยันรหัสผ่าน</label><input id="confirmPassword" type="password" minlength="8"><button onclick="savePassword()">บันทึกรหัสผ่านใหม่</button><div id="resetMsg" class="msg"></div></section>
+<section id="sharedPanel" class="card hidden"><div id="sharedContent">กำลังเปิดใบสั่งงาน...</div></section>
 <section id="app" class="hidden">
-<div class="card">
-<h2>Dashboard</h2>
-<div id="welcome" class="muted"></div>
-<div class="stats">
-<div class="stat">ไซต์งานทั้งหมด<strong id="siteCount">0</strong></div>
-<div class="stat">ใบสั่งงาน<strong id="jobCount">0</strong></div>
-<div class="stat">ทีมช่าง<strong id="staffCount">0</strong></div>
-<div class="stat">รูปภาพงาน<strong id="photoCount">0</strong></div>
-</div>
-<button class="secondary" onclick="logout()">ออกจากระบบ</button>
-</div>
-
-<div class="card">
-<h2>เพิ่มไซต์งาน</h2>
-<input id="siteName" placeholder="ชื่อไซต์งาน">
-<input id="siteLocation" placeholder="สถานที่ตั้ง">
-<input id="siteManager" placeholder="ชื่อผู้ควบคุมงาน">
-<button onclick="addSite()">บันทึกไซต์งาน</button>
-<div id="siteMsg" class="muted"></div>
-</div>
-
-<div class="card">
-<h2>รายการไซต์งาน</h2>
-<div id="sites">กำลังโหลดข้อมูล...</div>
-</div>
+<div class="card"><div class="row" style="align-items:center"><div><h2 style="margin:0">Dashboard</h2><div class="muted" id="welcome"></div></div><div style="text-align:right"><button class="secondary" onclick="logout()">ออกจากระบบ</button></div></div>
+<div class="stats"><div class="stat">ไซต์งาน<b id="siteCount">0</b></div><div class="stat">ใบสั่งงาน<b id="jobCount">0</b></div><div class="stat">ทีมช่าง<b id="staffCount">0</b></div><div class="stat">รูปภาพ<b id="photoCount">0</b></div></div></div>
+<nav class="tabs"><button id="tab-sites" class="active" onclick="showTab('sites')">ไซต์งาน</button><button id="tab-staff" onclick="showTab('staff')">ทีมช่าง</button><button id="tab-jobs" onclick="showTab('jobs')">ใบสั่งงาน</button></nav>
+<section id="view-sites">
+<div class="card"><h2>เพิ่มไซต์งาน</h2><label>ชื่อไซต์งาน *</label><input id="siteName" placeholder="เช่น บ้านคุณสมชาย"><label>สถานที่ตั้ง</label><input id="siteLocation" placeholder="ที่อยู่ / จังหวัด"><label>ผู้ควบคุมงาน</label><input id="siteManager" placeholder="ชื่อผู้ควบคุมงาน"><button onclick="addSite()">บันทึกไซต์งาน</button><div id="siteMsg" class="msg"></div></div>
+<div class="card"><h2>รายการไซต์งาน</h2><div id="sites">กำลังโหลด...</div></div></section>
+<section id="view-staff" class="hidden">
+<div class="card"><h2>เพิ่มทีมช่าง</h2><label>ชื่อ-นามสกุล *</label><input id="staffName" placeholder="ชื่อช่าง"><label>หน้าที่ / ตำแหน่ง</label><input id="staffRole" placeholder="เช่น ช่างปูกระเบื้อง"><label>เบอร์โทรศัพท์</label><input id="staffPhone" placeholder="เบอร์โทร"><label>สังกัดไซต์งาน</label><select id="staffSite"></select><button onclick="addStaff()">บันทึกช่าง</button><div id="staffMsg" class="msg"></div></div>
+<div class="card"><h2>รายชื่อทีมช่าง</h2><div id="staffList"></div></div></section>
+<section id="view-jobs" class="hidden">
+<div class="card"><h2>สร้างใบสั่งงาน</h2><label>ไซต์งาน *</label><select id="jobSite"></select><label>หัวข้องาน *</label><input id="jobTitle" placeholder="เช่น ปูกระเบื้องห้องน้ำชั้น 2"><label>รายละเอียดงาน</label><textarea id="jobDescription" placeholder="รายละเอียด / วัสดุ / ข้อกำหนด"></textarea><label>มอบหมายให้ช่าง</label><select id="jobStaff"></select><div class="row"><div><label>วันที่เริ่ม</label><input id="jobStart" type="date"></div><div><label>กำหนดส่ง</label><input id="jobDue" type="date"></div></div><label>สถานะ</label><select id="jobStatus"><option>รอดำเนินการ</option><option>กำลังดำเนินการ</option><option>รอตรวจ</option><option>เสร็จแล้ว</option><option>ติดปัญหา</option></select><button onclick="addJob()">สร้างใบสั่งงาน</button><div id="jobMsg" class="msg"></div></div>
+<div class="card"><h2>รายการใบสั่งงาน</h2><div id="jobs"></div></div></section>
 </section>
 </main>
-
 <script>
-const SUPABASE_URL = "https://gheebeudpllifddekfeo.supabase.co";
-const SUPABASE_KEY = "sb_publishable_EKYmxqK-wfQ9mlhcyYKDTQ_9acNqrqa";
-const db = supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
-async function login(){
- const email=document.getElementById('email').value.trim();
- const password=document.getElementById('password').value;
- const msg=document.getElementById('loginMsg');
- msg.textContent='กำลังเข้าสู่ระบบ...';
- const {data,error}=await db.auth.signInWithPassword({email,password});
- if(error){msg.textContent='เข้าสู่ระบบไม่สำเร็จ: '+error.message;return;}
- showApp(data.user);
-}
-
-async function showApp(user){
- document.getElementById('login').classList.add('hidden');
- document.getElementById('app').classList.remove('hidden');
- document.getElementById('welcome').textContent='เข้าสู่ระบบ: '+user.email;
- await refresh();
-}
-
-async function logout(){
- await db.auth.signOut();
- location.reload();
-}
-
-async function refresh(){
- const [sites,jobs,staff,photos]=await Promise.all([
- db.from('sites').select('*'),
- db.from('work_orders').select('*',{count:'exact',head:true}),
- db.from('staff').select('*',{count:'exact',head:true}),
- db.from('work_order_photos').select('*',{count:'exact',head:true})
- ]);
- document.getElementById('siteCount').textContent=sites.data?.length??'—';
- document.getElementById('jobCount').textContent=jobs.count??'—';
- document.getElementById('staffCount').textContent=staff.count??'—';
- document.getElementById('photoCount').textContent=photos.count??'—';
- const area=document.getElementById('sites');
- if(sites.error){area.textContent='โหลดไซต์งานไม่ได้: '+sites.error.message;return;}
- area.innerHTML='';
- if(!sites.data.length){area.textContent='ยังไม่มีไซต์งาน';return;}
- sites.data.forEach(s=>{
- const div=document.createElement('div');
- div.className='site';
- const name=document.createElement('strong');
- name.textContent=s.name||'ไม่ระบุชื่อ';
- const detail=document.createElement('div');
- detail.className='muted';
- detail.textContent=(s.location||'ไม่ระบุสถานที่')+' · ผู้ควบคุม: '+(s.site_manager||'ยังไม่ระบุ');
- div.append(name,detail);
- area.append(div);
- });
-}
-
-async function addSite(){
- const name=document.getElementById('siteName').value.trim();
- const location=document.getElementById('siteLocation').value.trim();
- const manager=document.getElementById('siteManager').value.trim();
- const msg=document.getElementById('siteMsg');
- if(!name){msg.textContent='กรุณาใส่ชื่อไซต์งาน';return;}
- msg.textContent='กำลังบันทึก...';
- const {error}=await db.from('sites').insert({
- name,location,site_manager:manager
- });
- if(error){msg.textContent='บันทึกไม่สำเร็จ: '+error.message;return;}
- msg.textContent='บันทึกไซต์งานเรียบร้อยแล้ว';
- document.getElementById('siteName').value='';
- document.getElementById('siteLocation').value='';
- document.getElementById('siteManager').value='';
- await refresh();
-}
-
-db.auth.getSession().then(({data})=>{
- if(data.session)showApp(data.session.user);
-});
-</script>
-</body>
-</html>
+const SUPABASE_URL="https://gheebeudpllifddekfeo.supabase.co";
+const SUPABASE_KEY="sb_publishable_EKYmxqK-wfQ9mlhcyYKDTQ_9acNqrqa";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentUser=null,siteRows=[],staffRows=[],jobRows=[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function msg(id,t){$(id).textContent=t}
+function showOnly(id){['loginPanel','resetPanel','sharedPanel','app'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
+async function login(){msg('loginMsg','กำลังเข้าสู่ระบบ...');const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)return msg('loginMsg','เข้าสู่ระบบไม่สำเร็จ: '+error.message);currentUser=data.user;await openApp()}
+async function sendReset(){const email=$('email').value.trim();if(!email)return msg('loginMsg','กรุณากรอกอีเมลก่อน');msg('loginMsg','กำลังส่งลิงก์ตั้งรหัสผ่าน...');const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});msg('loginMsg',error?'ส่งไม่สำเร็จ: '+error.message:'ส่งลิงก์ตั้งรหัสผ่านไปที่อีเมลแล้ว กรุณาเปิดลิงก์จากอีเมลนี้')}
+async function savePassword(){const p=$('newPassword').value,c=$('confirmPassword').value;if(p.length<8)return msg('resetMsg','รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร');if(p!==c)return msg('resetMsg','รหัสผ่านทั้งสองช่องไม่ตรงกัน');msg('resetMsg','กำลังบันทึก...');const {error}=await db.auth.updateUser({password:p});if(error)return msg('resetMsg','บันทึกไม่สำเร็จ: '+error.message);msg('resetMsg','เปลี่ยนรหัสผ่านสำเร็จ กำลังเปิดระบบ...');setTimeout(openApp,800)}
+async function logout(){await db.auth.signOut();currentUser=null;showOnly('loginPanel')}
+function showTab(tab){['sites','staff','jobs'].forEach(t=>{$('view-'+t).classList.toggle('hidden',t!==tab);$('tab-'+t).classList.toggle('active',t===tab)})}
+async function openApp(){if(!currentUser){showOnly('loginPanel');return}showOnly('app');$('welcome').textContent='เข้าสู่ระบบ: '+currentUser.email;await refresh()}
+async function refresh(){const [a,b,c,d]=await Promise.all([db.from('sites').select('*').order('created_at',{ascending:false}),db.from('work_orders').select('*').order('created_at',{ascending:false}),db.from('staff').select('*').order('created_at',{ascending:false}),db.from('work_order_photos').select('id',{count:'exact',head:true})]);if(a.error){alert('โหลดข้อมูลไม่ได้: '+a.error.message);return}siteRows=a.data||[];jobRows=b.data||[];staffRows=c.data||[];$('siteCount').textContent=siteRows.length;$('jobCount').textContent=b.error?'—':jobRows.length;$('staffCount').textContent=c.error?'—':staffRows.length;$('photoCount').textContent=d.count??'—';renderSites();renderStaff();renderJobs();fillSelects()}
+function fillSelects(){const opts=(rows,empty)=>'<option value="">'+empty+'</option>'+rows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name||x.full_name)+'</option>').join('');$('staffSite').innerHTML=opts(siteRows,'ไม่ระบุไซต์งาน');$('jobSite').innerHTML=opts(siteRows,'เลือกไซต์งาน');$('jobStaff').innerHTML=opts(staffRows,'ยังไม่มอบหมาย')}
+function renderSites(){$('sites').innerHTML=siteRows.length?siteRows.map(s=>'<div class="item"><b>'+esc(s.name)+'</b><p>'+esc(s.location||'ไม่ระบุสถานที่')+' · ผู้ควบคุม: '+esc(s.site_manager||'-')+'</p><button class="danger" onclick="deleteSite(\''+s.id+'\')">ลบไซต์งาน</button></div>').join(''):'<p class="muted">ยังไม่มีไซต์งาน</p>'}
+function renderStaff(){$('staffList').innerHTML=staffRows.length?staffRows.map(s=>'<div class="item"><b>'+esc(s.full_name)+'</b><p>'+esc(s.role||'-')+' · '+esc(s.phone||'ไม่มีเบอร์')+'</p><p>ไซต์งาน: '+esc(siteRows.find(x=>x.id===s.site_id)?.name||'ไม่ระบุ')+'</p><button class="danger" onclick="deleteStaff(\''+s.id+'\')">ลบรายชื่อ</button></div>').join(''):'<p class="muted">ยังไม่มีรายชื่อช่าง</p>'}
+function renderJobs(){$('jobs').innerHTML=jobRows.length?jobRows.map(j=>{const s=siteRows.find(x=>x.id===j.site_id),p=staffRows.find(x=>x.id===j.assigned_to);return '<div class="item"><b>'+esc(j.title)+'</b> <span class="tag">'+esc(j.status)+'</span><p>'+esc(s?.name||'ไซต์งาน')+' · ผู้รับผิดชอบ: '+esc(p?.full_name||'ยังไม่มอบหมาย')+'</p><p>'+esc(j.description||'ไม่มีรายละเอียด')+'</p><p>กำหนดส่ง: '+esc(j.due_date||'-')+'</p><button class="light" onclick="shareJob(\''+j.id+'\')">คัดลอกลิงก์ให้ช่าง</button><button class="light" onclick="uploadPhoto(\''+j.id+'\')">แนบรูปงาน</button><button class="light" onclick="changeStatus(\''+j.id+'\')">เปลี่ยนสถานะ</button><button class="danger" onclick="deleteJob(\''+j.id+'\')">ลบใบสั่งงาน</button><div id="share-'+j.id+'"></div><div id="photos-'+j.id+'"></div></div>'}).join(''):'<p class="muted">ยังไม่มีใบสั่งงาน</p>'}
+async function addSite(){const name=$('siteName').value.trim();if(!name)return msg('siteMsg','กรุณากรอกชื่อไซต์งาน');msg('siteMsg','กำลังบันทึก...');const {error}=await db.from('sites').insert({name,location:$('siteLocation').value.trim(),site_manager:$('siteManager').value.trim()});if(error)return msg('siteMsg','บันทึกไม่สำเร็จ: '+error.message);['siteName','siteLocation','siteManager'].forEach(x=>$(x).value='');msg('siteMsg','บันทึกไซต์งานแล้ว');await refresh()}
+async function addStaff(){const full_name=$('staffName').value.trim();if(!full_name)return msg('staffMsg','กรุณากรอกชื่อช่าง');const {error}=await db.from('staff').insert({full_name,role:$('staffRole').value.trim(),phone:$('staffPhone').value.trim(),site_id:$('staffSite').value||null});if(error)return msg('staffMsg','บันทึกไม่สำเร็จ: '+error.message);['staffName','staffRole','staffPhone'].forEach(x=>$(x).value='');msg('staffMsg','เพิ่มรายชื่อช่างแล้ว');await refresh()}
+async function addJob(){const title=$('jobTitle').value.trim(),site_id=$('jobSite').value;if(!title||!site_id)return msg('jobMsg','กรุณาเลือกไซต์งานและกรอกหัวข้องาน');const {error}=await db.from('work_orders').insert({title,site_id,description:$('jobDescription').value.trim(),assigned_to:$('jobStaff').value||null,start_date:$('jobStart').value||null,due_date:$('jobDue').value||null,status:$('jobStatus').value});if(error)return msg('jobMsg','สร้างไม่สำเร็จ: '+error.message);['jobTitle','jobDescription','jobStart','jobDue'].forEach(x=>$(x).value='');msg('jobMsg','สร้างใบสั่งงานแล้ว');await refresh()}
+async function deleteSite(id){if(!confirm('ลบไซต์งานนี้? ต้องไม่มีใบสั่งงานหรือช่างผูกอยู่'))return;const {error}=await db.from('sites').delete().eq('id',id);if(error)return alert('ลบไม่ได้: '+error.message);await refresh()}
+async function deleteStaff(id){if(!confirm('ลบรายชื่อนี้?'))return;const {error}=await db.from('staff').delete().eq('id',id);if(error)return alert('ลบไม่ได้: '+error.message);await refresh()}
+async function deleteJob(id){if(!confirm('ลบใบสั่งงานนี้?'))return;const {error}=await db.from('work_orders').delete().eq('id',id);if(error)return alert('ลบไม่ได้: '+error.message);await refresh()}
+async function changeStatus(id){const j=jobRows.find(x=>x.id===id);const options=['รอดำเนินการ','กำลังดำเนินการ','รอตรวจ','เสร็จแล้ว','ติดปัญหา'];const next=prompt('พิมพ์สถานะใหม่:\n'+options.join(' / '),j.status);if(!next)return;if(!options.includes(next))return alert('สถานะไม่ถูกต้อง');const {error}=await db.from('work_orders').update({status:next}).eq('id',id);if(error)return alert(error.message);await refresh()}
+async function shareJob(id){const j=jobRows.find(x=>x.id===id);if(!j)return;const link=location.origin+location.pathname+'?share='+encodeURIComponent(j.share_token);try{await navigator.clipboard.writeText(link);$('share-'+id).innerHTML='<p class="share">คัดลอกลิงก์แล้ว: '+esc(link)+'</p>'}catch(e){$('share-'+id).innerHTML='<p class="share">'+esc(link)+'</p>'}}
+async function uploadPhoto(id){const fileInput=document.createElement('input');fileInput.type='file';fileInput.accept='image/jpeg,image/png,image/webp';fileInput.multiple=true;fileInput.onchange=async()=>{for(const f of fileInput.files){if(f.size>10*1024*1024){alert('ไฟล์เกิน 10 MB: '+f.name);continue}const path=currentUser.id+'/'+id+'/'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');const up=await db.storage.from('work-photos').upload(path,f,{contentType:f.type});if(up.error){alert('อัปโหลดไม่ได้: '+up.error.message);continue}const url=db.storage.from('work-photos').getPublicUrl(path).data.publicUrl;const ins=await db.from('work_order_photos').insert({work_order_id:id,photo_url:url,photo_type:'progress',description:f.name});if(ins.error)alert('บันทึกรูปไม่ได้: '+ins.error.message)}await refresh();alert('ดำเนินการแนบรูปเสร็จแล้ว')};fileInput.click()}
+async function loadShared(token){showOnly('sharedPanel');const {data,error}=await db.rpc('get_shared_work_order',{p_token:token});if(error||!data){$('sharedContent').innerHTML='<h2>ไม่พบใบสั่งงาน</h2><p>ลิงก์อาจไม่ถูกต้องหรือถูกยกเลิกแล้ว</p>';return}const photos=data.photos||[];$('sharedContent').innerHTML='<h2>'+esc(data.title)+'</h2><span class="tag">'+esc(data.status)+'</span><p class="muted">ไซต์งาน: '+esc(data.site_name)+' · '+esc(data.site_location||'')+'</p><p>ผู้รับผิดชอบ: '+esc(data.assignee||'ไม่ระบุ')+'</p><p>'+esc(data.description||'ไม่มีรายละเอียด')+'</p><p>เริ่มงาน: '+esc(data.start_date||'-')+' · กำหนดส่ง: '+esc(data.due_date||'-')+'</p><h3>รูปภาพงาน</h3>'+(photos.length?photos.map(p=>'<div><img class="photo" src="'+esc(p.photo_url)+'" alt="รูปงาน"><p class="muted">'+esc(p.photo_type)+' · '+esc(p.description||'')+'</p></div>').join(''):'<p class="muted">ยังไม่มีรูปภาพ</p>')+'<p class="muted">ACD CONSTRUCTION</p>'}
+db.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY')showOnly('resetPanel');else if(session&&session.user){currentUser=session.user;openApp()}else if(!location.search.includes('share=')){currentUser=null;showOnly('loginPanel')}});
+(async()=>{const params=new URLSearchParams(location.search);const token=params.get('share');if(token){await loadShared(token);return}const {data}=await db.auth.getSession();if(data.session){currentUser=data.session.user;await openApp()}else showOnly('loginPanel')})();
+</script></body></html>
