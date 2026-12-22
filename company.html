@@ -5,7 +5,7 @@
 <section id="app" class="hidden"><div class="card"><div class="top"><div><b>สำนักงานกลางบริษัท</b><p id="who" class="muted"></p></div><button class="secondary" onclick="logout()">ออกจากระบบ</button></div><div class="stats" id="stats"></div></div>
 <div class="layout"><aside class="card menu"><h3>ฝ่าย / ระบบงาน</h3><div id="menu"></div></aside><section><div class="card"><div class="top"><div><h2 id="title"></h2><p id="desc" class="muted"></p></div><button onclick="loadModule()" class="secondary">รีเฟรช</button></div><div id="form"></div><p id="msg" class="msg"></p></div><div class="card"><div class="top"><h3>รายการข้อมูล</h3><span id="count" class="muted"></span></div><div id="records"></div></div></section></div></section></main>
 <script>
-const db=supabase.createClient('https://gheebeudpllifddekfeo.supabase.co','sb_publishable_EKYmxqK-wfQ9mlhcyYKDT_Q_9acNqrqa');let user=null,active='company_profile',refs={};
+const db=supabase.createClient('https://gheebeudpllifddekfeo.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdoZWViZXVkcGxsaWZkZGVrZmVvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MDg2OTksImV4cCI6MjExMzQ4NDY5OX0.u1YwrW1b_JzzjEtHsOK9AKsBnnBz_XQg9xE83tE9q_w');let user=null,active='company_profile',refs={};
 const modules=[
 ['ข้อมูลบริษัท','company_profile','ข้อมูลนิติบุคคลและช่องทางติดต่อ','legal_name|ชื่อนิติบุคคล,display_name|ชื่อบริษัท,tax_id|เลขผู้เสียภาษี,branch_name|สาขา,address:area|ที่อยู่,phone|โทรศัพท์,email|อีเมล,logo_url|URL โลโก้,bank_name|ธนาคาร,bank_account_name|ชื่อบัญชี,bank_account_no|เลขบัญชี,default_vat_rate:num|VAT %'],
 ['แผนกบริษัท','company_departments','โครงสร้างฝ่ายและผู้จัดการ','name|ชื่อแผนก,manager_staff_id:staff|หัวหน้าแผนก,description:area|รายละเอียด'],
