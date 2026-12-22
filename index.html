@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACD Construction Management</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
+header{background:#172554;color:white;padding:20px}
+header h2{margin:0}
+main{max-width:950px;margin:auto;padding:18px}
+.card{background:white;padding:18px;border-radius:14px;margin:14px 0;box-shadow:0 2px 10px #0000000c}
+input,button{width:100%;padding:13px;margin:7px 0;border-radius:8px;border:1px solid #cbd5e1;font-size:16px}
+button{background:#1d4ed8;color:white;border:0;font-weight:bold}
+button.secondary{background:#475569}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:#e0e7ff;padding:16px;border-radius:12px}
+.stat strong{display:block;font-size:25px;margin-top:8px}
+.muted{color:#64748b;font-size:13px}
+.site{border-bottom:1px solid #e2e8f0;padding:12px 0}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<h2>ACD CONSTRUCTION</h2>
+<div>Construction Management System</div>
+</header>
+<main>
+<section id="login" class="card">
+<h2>เข้าสู่ระบบเจ้าของ</h2>
+<input id="email" type="email" placeholder="อีเมลเจ้าของ">
+<input id="password" type="password" placeholder="รหัสผ่าน">
+<button onclick="login()">เข้าสู่ระบบ</button>
+<div id="loginMsg" class="muted"></div>
+</section>
+
+<section id="app" class="hidden">
+<div class="card">
+<h2>Dashboard</h2>
+<div id="welcome" class="muted"></div>
+<div class="stats">
+<div class="stat">ไซต์งานทั้งหมด<strong id="siteCount">0</strong></div>
+<div class="stat">ใบสั่งงาน<strong id="jobCount">0</strong></div>
+<div class="stat">ทีมช่าง<strong id="staffCount">0</strong></div>
+<div class="stat">รูปภาพงาน<strong id="photoCount">0</strong></div>
+</div>
+<button class="secondary" onclick="logout()">ออกจากระบบ</button>
+</div>
+
+<div class="card">
+<h2>เพิ่มไซต์งาน</h2>
+<input id="siteName" placeholder="ชื่อไซต์งาน">
+<input id="siteLocation" placeholder="สถานที่ตั้ง">
+<input id="siteManager" placeholder="ชื่อผู้ควบคุมงาน">
+<button onclick="addSite()">บันทึกไซต์งาน</button>
+<div id="siteMsg" class="muted"></div>
+</div>
+
+<div class="card">
+<h2>รายการไซต์งาน</h2>
+<div id="sites">กำลังโหลดข้อมูล...</div>
+</div>
+</section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://gheebeudpllifddekfeo.supabase.co";
+const SUPABASE_KEY = "sb_publishable_EKYmxqK-wfQ9mlhcyYKDTQ_9acNqrqa";
+const db = supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+async function login(){
+ const email=document.getElementById('email').value.trim();
+ const password=document.getElementById('password').value;
+ const msg=document.getElementById('loginMsg');
+ msg.textContent='กำลังเข้าสู่ระบบ...';
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){msg.textContent='เข้าสู่ระบบไม่สำเร็จ: '+error.message;return;}
+ showApp(data.user);
+}
+
+async function showApp(user){
+ document.getElementById('login').classList.add('hidden');
+ document.getElementById('app').classList.remove('hidden');
+ document.getElementById('welcome').textContent='เข้าสู่ระบบ: '+user.email;
+ await refresh();
+}
+
+async function logout(){
+ await db.auth.signOut();
+ location.reload();
+}
+
+async function refresh(){
+ const [sites,jobs,staff,photos]=await Promise.all([
+ db.from('sites').select('*'),
+ db.from('work_orders').select('*',{count:'exact',head:true}),
+ db.from('staff').select('*',{count:'exact',head:true}),
+ db.from('work_order_photos').select('*',{count:'exact',head:true})
+ ]);
+ document.getElementById('siteCount').textContent=sites.data?.length??'—';
+ document.getElementById('jobCount').textContent=jobs.count??'—';
+ document.getElementById('staffCount').textContent=staff.count??'—';
+ document.getElementById('photoCount').textContent=photos.count??'—';
+ const area=document.getElementById('sites');
+ if(sites.error){area.textContent='โหลดไซต์งานไม่ได้: '+sites.error.message;return;}
+ area.innerHTML='';
+ if(!sites.data.length){area.textContent='ยังไม่มีไซต์งาน';return;}
+ sites.data.forEach(s=>{
+ const div=document.createElement('div');
+ div.className='site';
+ const name=document.createElement('strong');
+ name.textContent=s.name||'ไม่ระบุชื่อ';
+ const detail=document.createElement('div');
+ detail.className='muted';
+ detail.textContent=(s.location||'ไม่ระบุสถานที่')+' · ผู้ควบคุม: '+(s.site_manager||'ยังไม่ระบุ');
+ div.append(name,detail);
+ area.append(div);
+ });
+}
+
+async function addSite(){
+ const name=document.getElementById('siteName').value.trim();
+ const location=document.getElementById('siteLocation').value.trim();
+ const manager=document.getElementById('siteManager').value.trim();
+ const msg=document.getElementById('siteMsg');
+ if(!name){msg.textContent='กรุณาใส่ชื่อไซต์งาน';return;}
+ msg.textContent='กำลังบันทึก...';
+ const {error}=await db.from('sites').insert({
+ name,location,site_manager:manager
+ });
+ if(error){msg.textContent='บันทึกไม่สำเร็จ: '+error.message;return;}
+ msg.textContent='บันทึกไซต์งานเรียบร้อยแล้ว';
+ document.getElementById('siteName').value='';
+ document.getElementById('siteLocation').value='';
+ document.getElementById('siteManager').value='';
+ await refresh();
+}
+
+db.auth.getSession().then(({data})=>{
+ if(data.session)showApp(data.session.user);
+});
+</script>
+</body>
+</html>
